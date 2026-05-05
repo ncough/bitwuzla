@@ -307,6 +307,7 @@ class Rewriter
 
   /** True to enable rewriting, false to only enable operator elimination. */
   uint8_t d_level;
+  const bool d_no_mul;
   const bool d_arithmetic;
   /** Cache nodes rewritten during rewrite(), maps node to rewritten form. */
   std::unordered_map<Node, Node> d_cache;

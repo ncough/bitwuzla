@@ -405,6 +405,11 @@ Options::Options()
                                false,
                                "incrementally bit-blast bvmul and bvadd",
                                "abstraction-inc-bitblast"),
+      rewrite_no_mul(this,
+                              Option::REWRITE_NO_MUL,
+                              false,
+                              "disable complex rewrites over bmul",
+                              "rewrite-no-mul"),
       abstraction_bv_add(this,
                          Option::ABSTRACTION_BV_ADD,
                          false,
@@ -920,6 +925,7 @@ Options::data(Option opt)
 
     case Option::BV_SOLVER: return &bv_solver;
     case Option::REWRITE_LEVEL: return &rewrite_level;
+    case Option::REWRITE_NO_MUL: return &rewrite_no_mul;
 
     case Option::PROP_NPROPS: return &prop_nprops;
     case Option::PROP_NUPDATES: return &prop_nupdates;

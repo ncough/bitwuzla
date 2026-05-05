@@ -587,6 +587,8 @@ enum ENUM(Option)
    * @warning This is an expert option to configure the abstraction module.
    */
   EVALUE(ABSTRACTION_INC_BITBLAST),
+  EVALUE(REWRITE_NO_MUL),
+
   /*!
    * **Abstraction module: Abstract bit-vector addition terms.**
    *

@@ -80,6 +80,7 @@ Rewriter::Rewriter(Env& env, uint8_t level, const std::string& id)
     : d_env(env),
       d_logger(env.logger()),
       d_level(level),
+      d_no_mul(env.options().rewrite_no_mul()),
       d_arithmetic(level == LEVEL_ARITHMETIC),
       d_eval_cache(env.options().rewrite_level() > 0 ? d_cache
                                                      : d_eval_cache_aux),
@@ -1316,7 +1317,7 @@ Rewriter::rewrite_bv_mul(const Node& node)
     BZLA_APPLY_RW_RULE(BV_MUL_CONST);
     BZLA_APPLY_RW_RULE(BV_MUL_BV1);
   }
-  if (d_level >= 2)
+  if (d_level >= 2 && !d_no_mul)
   {
     if (!d_arithmetic)
     {

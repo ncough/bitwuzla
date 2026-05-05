@@ -145,7 +145,8 @@ operator<<(std::ostream& os, LemmaKind kind)
     case LemmaKind::BITBLAST_BV_UREM: os << "BITBLAST_BV_UREM"; break;
     case LemmaKind::ITE_EXPAND: os << "ITE_EXPAND"; break;
     case LemmaKind::ITE_REFINE: os << "ITE_REFINE"; break;
-    case LemmaKind::ASSERTION: os << "ASSERTION"; break;
+    case LemmaKind::ASSERTION:   os << "ASSERTION";   break;
+    case LemmaKind::CONGRUENCE:  os << "CONGRUENCE";  break;
   }
   return os;
 }

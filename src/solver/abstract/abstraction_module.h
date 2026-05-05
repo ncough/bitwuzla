@@ -57,10 +57,49 @@ class AbstractionModule
   Node remove_abstractions(const Node& node) const;
 
  private:
+  /** Argument value pair used as key in the congruence hash map. */
+  using ArgPair = std::pair<Node, Node>;
+
+  struct ArgPairHash
+  {
+    size_t operator()(const ArgPair& p) const
+    {
+      return std::hash<Node>{}(p.first) + std::hash<Node>{}(p.second);
+    }
+  };
+
+  /**
+   * Entry stored in the congruence map.
+   * abstr / val_t: the (possibly-negated) abstract node and its value.
+   * x, s: canonical-order, possibly-negated operand nodes matching the key.
+   */
+  struct CongruenceEntry
+  {
+    Node abstr;
+    Node val_t;
+    Node x, s;
+  };
+
+  using CongruenceMap = std::unordered_map<ArgPair, CongruenceEntry, ArgPairHash>;
+
   /** @return Whether this term should be abstracted. */
   bool abstract(const Node& node) const;
   /** Check assignment of abstraction and add lemma if needed. */
   void check_term_abstraction(const Node& abstr);
+  /** Check congruence between pairs of same-kind term abstractions. */
+  void check_congruences();
+  /**
+   * Standard congruence check (insert-or-detect-violation).
+   * Canonicalises the key internally for commutative operators.
+   */
+  bool check_congruence(CongruenceMap& map,
+                        const Node& val_x,
+                        const Node& val_s,
+                        const Node& val_t,
+                        const Node& x,
+                        const Node& s,
+                        const Node& abstr,
+                        bool commutative);
   /** Check assignment of ITE abstraction and lazily expand if needed. */
   void check_term_abstraction_ite(const Node& abstr, const Node& node);
   /** Check assertion abstractions, and add refinement if needed. */

@@ -213,13 +213,18 @@ AbstractionModule::check()
 
   d_added_lemma = false;
 
-  // New abstraction may be added while checking
-  for (size_t i = 0; i < d_active_term_abstractions.size(); ++i)
-  {
-    // Do not use reference here, since d_active_abstractions may change when
-    // calling check_term_abstraction().
-    const Node abstr_term = d_active_term_abstractions[i];
-    check_term_abstraction(abstr_term);
+  // Check congruence between pairs of same-kind term abstractions.
+  check_congruences();
+
+  if (!d_added_lemma) {
+    // New abstraction may be added while checking
+    for (size_t i = 0; i < d_active_term_abstractions.size(); ++i)
+    {
+      // Do not use reference here, since d_active_abstractions may change when
+      // calling check_term_abstraction().
+      const Node abstr_term = d_active_term_abstractions[i];
+      check_term_abstraction(abstr_term);
+    }
   }
 
   // Check abstracted assertions.
@@ -617,6 +622,94 @@ AbstractionModule::check_term_abstraction_ite(const Node& abstr,
                                   nm.mk_node(Kind::EQUAL, {abstr, bf})}),
                       LemmaKind::ITE_EXPAND);
   }
+}
+
+bool
+AbstractionModule::check_congruence(CongruenceMap& map,
+                                    const Node& val_x,
+                                    const Node& val_s,
+                                    const Node& val_t,
+                                    const Node& x,
+                                    const Node& s,
+                                    const Node& abstr,
+                                    bool commutative)
+{
+  // Canonical key: for commutative ops put the smaller value first so that
+  // mul(a,b) and mul(b,a) share the same key without a second lookup.
+  ArgPair key;
+  Node cx = x, cs = s;
+  if (commutative
+      && val_s.value<BitVector>().compare(val_x.value<BitVector>()) < 0)
+  {
+    key = {val_s, val_x};
+    cx  = s;
+    cs  = x;
+  }
+  else
+  {
+    key = {val_x, val_s};
+  }
+
+  auto [it, inserted] = map.emplace(key, CongruenceEntry{abstr, val_t, cx, cs});
+  if (inserted) return false;
+
+  const CongruenceEntry& prev = it->second;
+  if (prev.val_t == val_t)
+  {
+    Log(2) << "congruence: output values already agree, skipping";
+    return false;
+  }
+
+  Log(1) << "congruence violation: prev=" << prev.abstr << " val_t=" << prev.val_t
+         << ", cur=" << abstr << " val_t=" << val_t;
+
+  NodeManager& nm = d_env.nm();
+  Node prem  = nm.mk_node(Kind::AND,
+                           {nm.mk_node(Kind::EQUAL, {prev.x, cx}),
+                            nm.mk_node(Kind::EQUAL, {prev.s, cs})});
+  Node lemma = nm.mk_node(Kind::IMPLIES,
+                           {prem, nm.mk_node(Kind::EQUAL, {prev.abstr, abstr})});
+  Log(2) << "congruence lemma: " << lemma;
+  return lemma_no_abstract(lemma, LemmaKind::CONGRUENCE);
+}
+
+void
+AbstractionModule::check_congruences()
+{
+  Log(2) << "check_congruences: " << d_active_term_abstractions.size()
+         << " active term abstractions";
+
+  std::unordered_map<Kind, CongruenceMap> seen;
+
+  uint64_t num_congruences = 0;
+  for (size_t i = 0; i < d_active_term_abstractions.size(); ++i)
+  {
+    // Copy node rather than take a reference: the vector may grow during the
+    // loop if a lemma triggers new abstraction registrations.
+    const Node abstr_i = d_active_term_abstractions[i];
+    const Node& node_i = abstr_i[0];
+    Kind kind          = node_i.kind();
+
+    if (kind == Kind::ITE) continue;
+
+    const Node& x_i = node_i[0];
+    const Node& s_i = node_i[1];
+    Node val_x_i    = d_solver_state.value(x_i);
+    Node val_s_i    = d_solver_state.value(s_i);
+    Node val_t_i    = d_solver_state.value(abstr_i);
+
+    Log(2) << "congruence candidate: " << abstr_i << " kind=" << kind
+           << " val_x=" << val_x_i << " val_s=" << val_s_i
+           << " val_t=" << val_t_i;
+
+    auto& kind_map = seen[kind];
+
+    bool comm = KindInfo::is_commutative(kind);
+    if (check_congruence(kind_map, val_x_i, val_s_i, val_t_i, x_i, s_i, abstr_i, comm))
+      ++num_congruences;
+  }
+
+  Log(1) << "congruence: added " << num_congruences << " lemma(s)";
 }
 
 bool

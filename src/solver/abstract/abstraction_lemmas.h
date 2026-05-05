@@ -131,6 +131,7 @@ enum class LemmaKind : uint32_t
   ITE_EXPAND,
   ITE_REFINE,
   ASSERTION,
+  CONGRUENCE,
 };
 
 LemmaKind lemma_kind_value(node::Kind k);
